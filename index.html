@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>📏3D身長比較ツール</title>
-    <meta name="description" content="2人の身長を入力して、身長差・体格差を3Dで比較できます。">
+    <meta name="description" content="2人の身長を入力して、身長差・体格差のある身長比較ができます。">
     <style>
         :root { --panel-width: 300px; }
         body { margin: 0; font-family: 'Helvetica Neue', Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; background: #ffffff; overflow: hidden; }
@@ -74,6 +74,12 @@
             white-space: nowrap; /* テキストの意図しない改行を防止 */
         }
         .collapsed #ui-content { display: none; }
+        #ui-panel.collapsed { padding: 8px 10px !important; }
+        #ui-panel.collapsed .app-title { display: none !important; }
+        #ui-panel.collapsed .panel-header {
+            margin: 0 !important; padding: 0 !important;
+            border-bottom: none !important; position: static !important;
+        }
 
         /* 折りたたんだ（閉じた）時の専用スタイル */
         #ui-panel.collapsed {
@@ -146,6 +152,15 @@
         .other-tools-link a:hover { background: #333; color: #fff; }
 
         .usage-notes { font-size: 10px; color: #999; margin-top: 12px; line-height: 1.5; text-align: center; }
+
+        #front-btn {
+            position: absolute; bottom: 20px; right: 15px; z-index: 90;
+            background: rgba(0,0,0,0.7); color: white; border: none;
+            padding: 8px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: bold; font-family: inherit;
+            cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        #front-btn:active { transform: scale(0.96); }
     </style>
 </head>
 <body>
@@ -157,7 +172,7 @@
     </div>
 
     <div id="ui-content">
-        <p class="app-description">身長差・体格差を3Dで比較できます。</p>
+        <p class="app-description">身長差・体格差のある身長比較ができます。</p>
         
         <div id="input-container">
             <div class="input-group group-default" id="group-0">
@@ -195,7 +210,7 @@
             </button>
             <div class="other-tools-link">
                 <p style="font-size: 10px; color: #888; margin-bottom: 8px;">こちらもチェック❣🤩</p>
-                <a href="https://qwertyaz111.github.io/my-site-hub/">ツール・シミュレーター一覧</a>
+                <a href="https://qwertyaz111.github.io/my-site-hub/">体格差シミュレーター一覧</a>
             </div>
             <div class="usage-notes">
                 スクショ投稿や加工、トレース等はご自由にお楽しみください。<br>
@@ -206,6 +221,7 @@
 </div>
 
 <div id="canvas-container"></div>
+<button type="button" id="front-btn" onclick="resetFront()">↻ 正面から</button>
 
 <script>
     // 入力フォームからフォーカスが外れた際に、パネルのスクロール位置を上部へリセットする
@@ -226,8 +242,8 @@
 
     let scene, camera, renderer;
     let walkGroup;
-    let rotation = { x: 0, y: 0 }, camDist = 4, targetCamDist = 4, isDragging = false, previousTouch = null;
-    let initialPinchDist = null;
+    let rotation = { x: 0, y: 0 }, camDist = 4, isDragging = false, previousTouch = null, initialPinchDist = null;
+    let lastPersonCount = null;
 
     function init() {
         scene = new THREE.Scene();
@@ -253,11 +269,12 @@
         window.addPerson = addPerson;
         window.removePerson = removePerson;
         window.shareToX = shareToX;
+        window.resetFront = () => { rotation.x = 0; rotation.y = 0; };
         window.togglePanel = () => {
             const panel = document.getElementById('ui-panel');
             const text = document.getElementById('toggle-text');
             panel.classList.toggle('collapsed');
-            text.innerText = panel.classList.contains('collapsed') ? '開く' : '閉じる';
+            text.innerText = panel.classList.contains('collapsed') ? '設定を表示' : '閉じる';
         };
 
         updateScene();
@@ -395,10 +412,10 @@
         });
         
         walkGroup.userData.maxHeight = maxHeight;
-        if(!isDragging) {
+        if (mannequins.length !== lastPersonCount) {
+            lastPersonCount = mannequins.length;
             // カメラの距離も、並びの横幅に合わせて調整
-            targetCamDist = Math.max(3, (totalWidth * 0.8) + 2);
-            camDist = targetCamDist;
+            camDist = Math.max(3, (totalWidth * 0.8) + 2);
         }
     }
 
@@ -406,8 +423,6 @@
         requestAnimationFrame(animate);
         const targetY = walkGroup.userData.maxHeight ? walkGroup.userData.maxHeight * 0.5 : 0.8;
         const centerPos = new THREE.Vector3(0, targetY, 0);
-
-        camDist += (targetCamDist - camDist) * 0.15;
 
         camera.position.set(
             centerPos.x + Math.sin(rotation.y) * camDist, 
@@ -424,58 +439,50 @@
             rotation.y -= dx * 0.005; rotation.x -= dy * 0.005;
             rotation.x = Math.max(-Math.PI/2.1, Math.min(Math.PI/2.1, rotation.x));
         };
-
-        const zoom = (delta) => {
-            const factor = 1.05;
-            if (delta > 0) targetCamDist *= factor;
-            else targetCamDist /= factor;
-            targetCamDist = Math.max(0.5, Math.min(50, targetCamDist));
-        };
-
-        c.addEventListener('wheel', e => {
-            e.preventDefault();
-            zoom(e.deltaY);
-        }, { passive: false });
-
         c.addEventListener('mousedown', () => isDragging = true);
         window.addEventListener('mouseup', () => isDragging = false);
         window.addEventListener('mousemove', e => { if(isDragging) move(e.movementX, e.movementY); });
-        
-        c.addEventListener('touchstart', e => { 
-            isDragging = true; 
+
+        c.addEventListener('wheel', e => {
+            camDist += e.deltaY * 0.002;
+            camDist = Math.max(0.5, Math.min(10, camDist));
+        }, { passive: true });
+
+        c.addEventListener('touchstart', e => {
             if (e.touches.length === 1) {
+                isDragging = true;
                 previousTouch = e.touches[0];
+                initialPinchDist = null;
             } else if (e.touches.length === 2) {
+                isDragging = false;
                 initialPinchDist = Math.hypot(
-                    e.touches[0].pageX - e.touches[1].pageX,
-                    e.touches[0].pageY - e.touches[1].pageY
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
                 );
             }
         }, { passive: false });
 
-        window.addEventListener('touchend', () => { 
-            isDragging = false; 
+        window.addEventListener('touchend', () => {
+            isDragging = false;
             initialPinchDist = null;
         });
 
         window.addEventListener('touchmove', e => {
-            if(!isDragging) return;
-            if (e.cancelable) e.preventDefault(); 
-
-            if (e.touches.length === 1 && previousTouch) {
+            if (e.touches.length === 1 && isDragging && previousTouch) {
+                if (e.cancelable) e.preventDefault();
                 const touch = e.touches[0];
                 move(touch.clientX - previousTouch.clientX, touch.clientY - previousTouch.clientY);
                 previousTouch = touch;
-            } else if (e.touches.length === 2 && initialPinchDist) {
-                const dist = Math.hypot(
-                    e.touches[0].pageX - e.touches[1].pageX,
-                    e.touches[0].pageY - e.touches[1].pageY
+            } else if (e.touches.length === 2 && initialPinchDist !== null) {
+                if (e.cancelable) e.preventDefault();
+                const currentDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
                 );
-                
-                const ratio = initialPinchDist / dist;
-                targetCamDist *= ratio;
-                targetCamDist = Math.max(0.5, Math.min(50, targetCamDist));
-                initialPinchDist = dist;
+                const diff = currentDist - initialPinchDist;
+                camDist -= diff * 0.005;
+                camDist = Math.max(0.5, Math.min(10, camDist));
+                initialPinchDist = currentDist;
             }
         }, { passive: false });
     }
