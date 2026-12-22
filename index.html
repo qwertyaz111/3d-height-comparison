@@ -338,17 +338,22 @@
         const headBox = new THREE.Group(); headBox.position.y = eyeY;
         const head = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.8, 16, 16), bodyMat);
         head.position.y = (h - headH * 0.5) - eyeY; headBox.add(head);
+    group.headSphere = head;
+    group.headRadius = headH * 0.8;
+    group.eyeLocalY = 0;
         [-1, 1].forEach(side => {
             const eye = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.12, 12, 12), eyeMat);
             eye.position.set(side * (headH * 0.28), 0, (headH * 0.7)); headBox.add(eye);
         });
         group.add(headBox);
+    group.headParts = headBox;
 
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(headH*0.3, headH*0.3, neckH, 16), bodyMat);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry((torsoDepth) * 0.5, (torsoDepth) * 0.5, neckH, 16), bodyMat);
         neck.position.y = h - headH - (neckH * 0.5); group.add(neck);
 
         const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoDepth), bodyMat);
         torso.position.y = legH + (torsoH * 0.5); group.add(torso);
+    group.torsoParts = torso;
 
         [-1, 1].forEach(side => {
             const anchor = new THREE.Group();
@@ -425,9 +430,9 @@
         const centerPos = new THREE.Vector3(0, targetY, 0);
 
         camera.position.set(
-            centerPos.x + Math.sin(rotation.y) * camDist, 
+            centerPos.x + Math.sin(rotation.y) * Math.cos(rotation.x) * camDist, 
             centerPos.y + Math.sin(rotation.x) * camDist, 
-            centerPos.z + Math.cos(rotation.y) * camDist
+            centerPos.z + Math.cos(rotation.y) * Math.cos(rotation.x) * camDist
         );
         camera.lookAt(centerPos);
         renderer.render(scene, camera);
@@ -437,7 +442,7 @@
         const c = document.getElementById('canvas-container');
         const move = (dx, dy) => {
             rotation.y -= dx * 0.005; rotation.x -= dy * 0.005;
-            rotation.x = Math.max(-Math.PI/2.1, Math.min(Math.PI/2.1, rotation.x));
+            rotation.x = ((typeof currentView === 'undefined' || currentView === '3rd')) ? Math.max(-Math.PI * 0.499, Math.min(Math.PI * 0.499, rotation.x)) : rotation.x;
         };
         c.addEventListener('mousedown', () => isDragging = true);
         window.addEventListener('mouseup', () => isDragging = false);
