@@ -327,17 +327,20 @@
     function createMannequin(color, heightCm, gender, name, index) {
         const group = new THREE.Group();
         const h = heightCm * 0.01;
+        // 頭球の上端が入力身長に一致するよう、形・比率そのままで全体を縮小
+        // 従来の頭頂は h + 0.3 * (h * 0.13) = h * 1.039
+        const modelH = h / 1.039;
         const bodyMat = new THREE.MeshPhongMaterial({ color: color, transparent: true, opacity: 0.85 });
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
 
-        const headH = h * 0.13, neckH = h * 0.05, torsoH = h * 0.37, legH = h * 0.45;
-        const eyeY = h * (gender === 'male' ? 0.904 : 0.903);
-        const torsoW = (gender === 'male' ? 0.26 : 0.21) * (h/1.7);
+        const headH = modelH * 0.13, neckH = modelH * 0.05, torsoH = modelH * 0.37, legH = modelH * 0.45;
+        const eyeY = modelH * (gender === 'male' ? 0.904 : 0.903);
+        const torsoW = (gender === 'male' ? 0.26 : 0.21) * (modelH/1.7);
         const torsoDepth = torsoW * 0.5;
 
         const headBox = new THREE.Group(); headBox.position.y = eyeY;
         const head = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.8, 16, 16), bodyMat);
-        head.position.y = (h - headH * 0.5) - eyeY; headBox.add(head);
+        head.position.y = (modelH - headH * 0.5) - eyeY; headBox.add(head);
     group.headSphere = head;
     group.headRadius = headH * 0.8;
     group.eyeLocalY = 0;
@@ -349,7 +352,7 @@
     group.headParts = headBox;
 
         const neck = new THREE.Mesh(new THREE.CylinderGeometry((torsoDepth) * 0.5, (torsoDepth) * 0.5, neckH, 16), bodyMat);
-        neck.position.y = h - headH - (neckH * 0.5); group.add(neck);
+        neck.position.y = modelH - headH - (neckH * 0.5); group.add(neck);
 
         const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoDepth), bodyMat);
         torso.position.y = legH + (torsoH * 0.5); group.add(torso);
@@ -358,7 +361,7 @@
         [-1, 1].forEach(side => {
             const anchor = new THREE.Group();
             anchor.position.set(side * (torsoW * 0.6), legH + torsoH - (torsoW*0.15), 0);
-            const armLen = h * 0.38;
+            const armLen = modelH * 0.38;
             const mesh = new THREE.Mesh(new THREE.BoxGeometry(torsoW*0.3, armLen, torsoW*0.3), bodyMat);
             mesh.position.y = -armLen * 0.5; anchor.add(mesh); group.add(anchor);
             anchor.rotation.z = side * (5 * Math.PI / 180);
@@ -378,7 +381,7 @@
         const spriteMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) });
         const sprite = new THREE.Sprite(spriteMaterial);
         sprite.scale.set(1.5, 0.38, 1); 
-        sprite.position.y = h + 0.3; 
+        sprite.position.y = modelH + 0.3; 
         group.add(sprite);
 
         group.userData = { height: h, width: torsoW * 1.5 };
