@@ -137,6 +137,8 @@
             font-family: inherit; line-height: 1.4;
         }
         .hide-btn:active { transform: scale(0.94); }
+        /* E以降は削除ボタンの左に非表示ボタンを並べる */
+        .remove-btn ~ .hide-btn { right: 60px; }
         .input-group.hidden-person { opacity: 0.45; }
 
         .info-box { background: #ffffff; padding: 15px; border-radius: 12px; margin-top: 12px; border: 1px solid #eee; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
@@ -383,7 +385,7 @@
         div.innerHTML = `
             ${charLabel <= 'D'
                 ? `<button class="hide-btn" onclick="toggleHide('group-${count}')">非表示</button>`
-                : `<button class="remove-btn" onclick="removePerson('group-${count}')">削除</button>`}
+                : `<button class="remove-btn" onclick="removePerson('group-${count}')">削除</button><button class="hide-btn" onclick="toggleHide('group-${count}')">非表示</button>`}
             <div class="section-header"><strong>${charLabel}</strong></div>
             <div class="input-row">
                 <div class="input-item"><span class="hint">名前</span><input type="text" class="name-input" placeholder="名前${charLabel}" oninput="updateScene()"></div>
@@ -903,16 +905,23 @@
       const letter = letterOf(g);
       g.classList.remove('group-a', 'group-b', 'group-c', 'group-d', 'group-default');
       g.classList.add(letter >= 'A' && letter <= 'D' ? 'group-' + letter.toLowerCase() : 'group-default');
-      const btn = g.querySelector('.hide-btn, .remove-btn');
-      if (!btn) return;
+      let hideBtn = g.querySelector('.hide-btn');
+      let removeBtn = g.querySelector('.remove-btn');
       if (letter >= 'A' && letter <= 'D') {
-        btn.className = 'hide-btn';
-        btn.innerText = g.dataset.hidden === '1' ? '表示' : '非表示';
-        btn.onclick = () => window.toggleHide && window.toggleHide(g.id);
+        if (removeBtn) { removeBtn.remove(); removeBtn = null; }
+        if (!hideBtn) { hideBtn = document.createElement('button'); g.prepend(hideBtn); }
+        hideBtn.className = 'hide-btn';
+        hideBtn.innerText = g.dataset.hidden === '1' ? '表示' : '非表示';
+        hideBtn.onclick = () => window.toggleHide && window.toggleHide(g.id);
       } else {
-        btn.className = 'remove-btn';
-        btn.innerText = '削除';
-        btn.onclick = () => window.removePerson && window.removePerson(g.id);
+        if (!removeBtn) { removeBtn = document.createElement('button'); g.prepend(removeBtn); }
+        removeBtn.className = 'remove-btn';
+        removeBtn.innerText = '削除';
+        removeBtn.onclick = () => window.removePerson && window.removePerson(g.id);
+        if (!hideBtn) { hideBtn = document.createElement('button'); removeBtn.after(hideBtn); }
+        hideBtn.className = 'hide-btn';
+        hideBtn.innerText = g.dataset.hidden === '1' ? '表示' : '非表示';
+        hideBtn.onclick = () => window.toggleHide && window.toggleHide(g.id);
       }
     };
     groups().forEach((g, i) => {
