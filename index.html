@@ -551,6 +551,98 @@
     el.addEventListener('input', save);
     if (isGender) el.addEventListener('change', save);
   }
+  // C以降: 同じキー内の extra 配列（extra[0]=C, extra[1]=D, ...）に
+  // {name, height, gender, color}（いずれも文字列）で保存する。
+  // A・Bのみ読む他作品は extra を無視し、保存時も read() した全体を書き戻すため extra は消えない。
+  // 人数を減らしても extra は切り捨てない（余った人の分が残り、増やすと復元される）。
+  const FIELDS = ['name', 'height', 'gender', 'color'];
+  const extraOf = p => (p && Array.isArray(p.extra)) ? p.extra : [];
+  const validValue = (field, value, el) => {
+    if (typeof value !== 'string') return false;
+    if (field === 'name') return true;
+    if (field === 'height') return value !== '' && isFinite(parseFloat(value));
+    if (field === 'gender') return (value === 'male' || value === 'female') && el.tagName === 'SELECT';
+    if (field === 'color') return /^#[0-9a-fA-F]{6}$/.test(value);
+    return false;
+  };
+  const applyPerson = (els, person) => {
+    if (!person || typeof person !== 'object') return;
+    for (const field of FIELDS) {
+      const el = els[field];
+      if (!el || !validValue(field, person[field], el)) continue;
+      if (el.value === person[field]) continue;
+      el.value = person[field];
+      // 本体モジュール初期化前（固定欄の復元時）は値だけ入れ、初期化側に読ませる
+      if (typeof window.updateScene === 'function') {
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        if (field === 'gender') el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  };
+  const savePerson = (slot, els) => {
+    if (slot < 0) return;
+    const next = read();
+    const extra = extraOf(next).slice();
+    while (extra.length <= slot) extra.push({});
+    const prev = (extra[slot] && typeof extra[slot] === 'object') ? extra[slot] : {};
+    const person = { ...prev };
+    for (const field of FIELDS) {
+      const el = els[field];
+      if (el && validValue(field, el.value, el)) person[field] = el.value;
+    }
+    extra[slot] = person;
+    next.extra = extra;
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+  };
+  const bindPerson = (slotOf, elsOf) => {
+    const els = elsOf();
+    for (const field of FIELDS) {
+      const el = els[field];
+      if (!el) continue;
+      const save = () => savePerson(slotOf(), elsOf());
+      el.addEventListener('input', save);
+      if (field === 'gender') el.addEventListener('change', save);
+    }
+  };
+  // 固定欄（四重奏のC・Dなど id="nameC" 形式）
+  ['C', 'D'].forEach((letter, slot) => {
+    const elsOf = () => ({
+      name: document.getElementById('name' + letter),
+      height: document.getElementById('height' + letter),
+      gender: document.getElementById('gender' + letter),
+      color: document.getElementById('color' + letter),
+    });
+    if (!elsOf().name) return;
+    applyPerson(elsOf(), extraOf(profile)[slot]);
+    bindPerson(() => slot, elsOf);
+  });
+  // 人数を増減できる欄（3D身長比較ツールの #input-container 内 .input-group）
+  const container = document.getElementById('input-container');
+  if (container) {
+    const groups = () => Array.from(container.querySelectorAll(':scope > .input-group'));
+    const elsOfGroup = g => ({
+      name: g.querySelector('.name-input'),
+      height: g.querySelector('.height-input'),
+      gender: g.querySelector('.gender-input'),
+      color: g.querySelector('.color-input'),
+    });
+    const bindGroup = g => {
+      if (g.dataset.profileExtraBound) return;
+      g.dataset.profileExtraBound = '1';
+      bindPerson(() => groups().indexOf(g) - 2, () => elsOfGroup(g));
+    };
+    groups().forEach(bindGroup);
+    new MutationObserver(mutations => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (!(node instanceof Element) || !node.classList.contains('input-group')) continue;
+          const slot = groups().indexOf(node) - 2;
+          if (slot >= 0) applyPerson(elsOfGroup(node), extraOf(read())[slot]);
+          bindGroup(node);
+        }
+      }
+    }).observe(container, { childList: true });
+  }
 })();
 </script>
 <script src="/simulator/lang-button.js"></script>
