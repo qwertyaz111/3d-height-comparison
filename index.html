@@ -11,7 +11,7 @@
         
         /* #ui-panel の更新 */
         #ui-panel {
-            position: absolute; 
+            position: fixed;
             top: 10px; 
             left: 10px; 
             width: var(--panel-width);
@@ -109,18 +109,41 @@
             margin-bottom: 10px; border: 1px solid #eee; position: relative; 
         }
         .group-default { background: #f9f9f9; }
+        /* 四重奏と同じA〜Dの設定欄の色 */
+        .group-a { background: #fff5f0; border: 1px solid #ffe0d0; }
+        .group-b { background: #f0f7ff; border: 1px solid #d0e7ff; }
+        .group-c { background: #f6f2ff; border: 1px solid #ddd0ff; }
+        .group-d { background: #f2fbf0; border: 1px solid #cfe8c8; }
         .section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
         .section-header strong { font-size: 15px; color: #444; }
         
         .remove-btn {
-            position: absolute; top: 8px; right: 8px; width: 24px; height: 24px;
-            background: #ff4444; color: white; border: none; border-radius: 50%;
-            cursor: pointer; font-weight: bold; font-size: 14px; line-height: 1;
-            display: flex; align-items: center; justify-content: center;
-            transition: 0.2s; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            /* 非表示ボタンと同じ、いつもの柔らかい雰囲気 */
+            position: absolute; top: 8px; right: 8px;
+            font-size: 12px; font-weight: bold; color: #c0392b;
+            background: #ffe3e3; padding: 4px 10px; border-radius: 10px;
+            border: none; cursor: pointer; white-space: nowrap;
+            font-family: inherit; line-height: 1.4;
         }
-        .remove-btn:hover { background: #cc0000; }
-        .remove-btn:active { transform: scale(0.9); }
+        .remove-btn:active { transform: scale(0.94); }
+        /* A〜Dは削除でなく非表示 (他作品と共有の人物を消さないため) */
+        .hide-btn {
+            /* いつもの「閉じる／設定を表示」と同じ見た目 */
+            position: absolute; top: 8px; right: 8px;
+            font-size: 12px; font-weight: bold; color: #666;
+            background: #eee; padding: 4px 10px; border-radius: 10px;
+            border: none; cursor: pointer; white-space: nowrap;
+            font-family: inherit; line-height: 1.4;
+        }
+        .hide-btn:active { transform: scale(0.94); }
+        .input-group.hidden-person { opacity: 0.45; }
+
+        .info-box { background: #ffffff; padding: 15px; border-radius: 12px; margin-top: 12px; border: 1px solid #eee; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+        .info-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; }
+        .info-row:not(:last-child) { border-bottom: 1px dashed #eee; margin-bottom: 4px; }
+        .info-label { color: #555; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 4px; }
+        .info-value { font-weight: 800; font-size: 18px; color: #2c3e50; font-variant-numeric: tabular-nums; }
+        .unit { font-size: 11px; margin-left: 3px; color: #7f8c8d; font-weight: normal; }
 
         .input-row { display: flex; gap: 8px; align-items: flex-end; width: 100%; }
         .input-item { display: flex; flex-direction: column; flex: 1; min-width: 0; }
@@ -161,6 +184,22 @@
             cursor: pointer; -webkit-tap-highlight-color: transparent;
         }
         #front-btn:active { transform: scale(0.96); }
+        #sort-label {
+            position: absolute; bottom: 62px; right: 15px; z-index: 90;
+            background: rgba(0,0,0,0.7); color: white;
+            padding: 8px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: bold; font-family: inherit;
+            border: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        #sort-label:active { transform: scale(0.96); }
+        #ruler-label {
+            position: absolute; bottom: 104px; right: 15px; z-index: 90;
+            background: rgba(0,0,0,0.7); color: white;
+            padding: 8px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: bold; font-family: inherit;
+            border: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        #ruler-label:active { transform: scale(0.96); }
     </style>
 </head>
 <body>
@@ -175,8 +214,8 @@
         <p class="app-description">身長差・体格差のある身長比較ができます。</p>
         
         <div id="input-container">
-            <div class="input-group group-default" id="group-0">
-                <button class="remove-btn" onclick="removePerson('group-0')">×</button>
+            <div class="input-group group-a" id="group-0">
+                <button class="hide-btn" onclick="toggleHide('group-0')">非表示</button>
                 <div class="section-header"><strong>A</strong></div>
                 <div class="input-row">
                     <div class="input-item"><span class="hint">名前</span><input type="text" class="name-input" placeholder="名前A" oninput="updateScene()"></div>
@@ -188,8 +227,8 @@
                 </div>
             </div>
 
-            <div class="input-group group-default" id="group-1">
-                <button class="remove-btn" onclick="removePerson('group-1')">×</button>
+            <div class="input-group group-b" id="group-1">
+                <button class="hide-btn" onclick="toggleHide('group-1')">非表示</button>
                 <div class="section-header"><strong>B</strong></div>
                 <div class="input-row">
                     <div class="input-item"><span class="hint">名前</span><input type="text" class="name-input" placeholder="名前B" oninput="updateScene()"></div>
@@ -200,11 +239,39 @@
                     <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" class="color-input color-picker" value="#ffad60" oninput="updateScene()"></div>
                 </div>
             </div>
+            <div class="input-group group-c" id="group-2">
+                <button class="hide-btn" onclick="toggleHide('group-2')">非表示</button>
+                <div class="section-header"><strong>C</strong></div>
+                <div class="input-row">
+                    <div class="input-item"><span class="hint">名前</span><input type="text" class="name-input" placeholder="名前C" oninput="updateScene()"></div>
+                    <div class="input-item" style="flex: 0.6;"><span class="hint">性別</span><select class="gender-input" onchange="updateScene()"><option value="male">男</option><option value="female" selected>女</option></select></div>
+                </div>
+                <div class="input-row">
+                    <div class="input-item"><span class="hint">身長 (cm)</span><input type="number" class="height-input" value="162.0" step="0.1" oninput="updateScene()"></div>
+                    <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" class="color-input color-picker" value="#aec6ff" oninput="updateScene()"></div>
+                </div>
+            </div>
+
+            <div class="input-group group-d" id="group-3">
+                <button class="hide-btn" onclick="toggleHide('group-3')">非表示</button>
+                <div class="section-header"><strong>D</strong></div>
+                <div class="input-row">
+                    <div class="input-item"><span class="hint">名前</span><input type="text" class="name-input" placeholder="名前D" oninput="updateScene()"></div>
+                    <div class="input-item" style="flex: 0.6;"><span class="hint">性別</span><select class="gender-input" onchange="updateScene()"><option value="male" selected>男</option><option value="female">女</option></select></div>
+                </div>
+                <div class="input-row">
+                    <div class="input-item"><span class="hint">身長 (cm)</span><input type="number" class="height-input" value="175.0" step="0.1" oninput="updateScene()"></div>
+                    <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" class="color-input color-picker" value="#b5e7a0" oninput="updateScene()"></div>
+                </div>
+            </div>
         </div>
 
         <button class="switch-btn" onclick="addPerson()">＋ 人物を追加する</button>
+        <button class="switch-btn" id="btn-sort-height" onclick="sortByHeight()">↕ 身長順に並べ替える（高い順）</button>
+        <button class="switch-btn" id="btn-sort-letter" onclick="sortByLetter()" disabled style="opacity:0.45;">↕ アルファベット順に戻す</button>
 
         <div id="info-container">
+            <div class="info-box" id="info"></div>
             <button class="share-btn" onclick="shareToX()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>で結果をシェアする
             </button>
@@ -221,6 +288,8 @@
 </div>
 
 <div id="canvas-container"></div>
+<button type="button" id="ruler-label" onclick="toggleRuler()">📏 定規あり ▾</button>
+<button type="button" id="sort-label" onclick="cycleSort()">↕ アルファベット順 ▾</button>
 <button type="button" id="front-btn" onclick="resetFront()">↻ 正面から</button>
 
 <script>
@@ -228,13 +297,32 @@
     document.querySelectorAll('#ui-panel input, #ui-panel select').forEach(element => {
         element.addEventListener('blur', () => {
             const panel = document.getElementById('ui-panel');
-            if (panel) {
-                panel.scrollTop = 0;
-            }
-            // iOS Safari等の画面全体のズレ防止策
-            window.scrollTo(0, 0);
+            if (panel) panel.scrollTop = 0;
+            // iOS Safari等の画面全体のズレ防止策。キーボードが閉じ切ってから戻す
+            setTimeout(() => { window.scrollTo(0, 0); fitPanelToViewport(); }, 50);
+            setTimeout(() => { window.scrollTo(0, 0); fitPanelToViewport(); }, 350);
         });
     });
+    // iOSで入力時に画面が上へずれて「閉じる」が画面外へ行くのを防ぐ。
+    // キーボード表示中も含め、見えている範囲 (visualViewport) の中にパネルを収める。
+    function fitPanelToViewport() {
+        const panel = document.getElementById('ui-panel');
+        if (!panel) return;
+        const vv = window.visualViewport;
+        if (vv) {
+            panel.style.top = (vv.offsetTop + 10) + 'px';
+            panel.style.maxHeight = Math.max(120, vv.height - 20) + 'px';
+        } else {
+            panel.style.top = '10px';
+            panel.style.maxHeight = '';
+        }
+    }
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitPanelToViewport);
+        window.visualViewport.addEventListener('scroll', fitPanelToViewport);
+    }
+    window.addEventListener('resize', fitPanelToViewport);
+    fitPanelToViewport();
 </script>
 
 <script type="module">
@@ -242,7 +330,7 @@
 
     let scene, camera, renderer;
     let walkGroup;
-    let rotation = { x: 0, y: 0 }, camDist = 4, isDragging = false, previousTouch = null, initialPinchDist = null;
+    let rotation = { x: 0, y: 0 }, camDist = 4, lastTotalWidth = 0, isDragging = false, previousTouch = null, initialPinchDist = null;
     let lastPersonCount = null;
 
     function init() {
@@ -268,6 +356,11 @@
         window.updateScene = updateScene;
         window.addPerson = addPerson;
         window.removePerson = removePerson;
+        window.toggleHide = toggleHide;
+        window.sortByHeight = sortByHeight;
+        window.sortByLetter = sortByLetter;
+        window.cycleSort = cycleSort;
+        window.toggleRuler = toggleRuler;
         window.shareToX = shareToX;
         window.resetFront = () => { rotation.x = 0; rotation.y = 0; };
         window.togglePanel = () => {
@@ -275,10 +368,21 @@
             const text = document.getElementById('toggle-text');
             panel.classList.toggle('collapsed');
             text.innerText = panel.classList.contains('collapsed') ? '設定を表示' : '閉じる';
+            if (panel.classList.contains('collapsed')) fitCameraToAll();
         };
 
         updateScene();
         animate();
+    }
+
+    // 画角に全員が収まる距離へ
+    function fitCameraToAll() {
+        const maxH = walkGroup.userData.maxHeight || 1.7;
+        const vfov = camera.fov * Math.PI / 180;
+        const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+        const needW = (lastTotalWidth / 2 + 0.45) / Math.tan(hfov / 2);
+        const needH = ((maxH + 0.35) / 2 + 0.3) / Math.tan(vfov / 2);
+        camDist = Math.max(0.5, Math.max(needW, needH));
     }
 
     function onWindowResize() {
@@ -290,14 +394,17 @@
     function addPerson() {
         const container = document.getElementById('input-container');
         const count = Date.now();
-        const indexLabel = container.children.length;
-        const charLabel = String.fromCharCode(65 + indexLabel);
+        const letters = Array.from(container.querySelectorAll('.section-header strong'))
+            .map(el => el.innerText.charCodeAt(0)).filter(n => n >= 65 && n <= 90);
+        const charLabel = String.fromCharCode(Math.max(64, ...letters) + 1);
         
         const div = document.createElement('div');
         div.className = 'input-group group-default';
         div.id = `group-${count}`;
         div.innerHTML = `
-            <button class="remove-btn" onclick="removePerson('group-${count}')">×</button>
+            ${charLabel <= 'D'
+                ? `<button class="hide-btn" onclick="toggleHide('group-${count}')">非表示</button>`
+                : `<button class="remove-btn" onclick="removePerson('group-${count}')">削除</button>`}
             <div class="section-header"><strong>${charLabel}</strong></div>
             <div class="input-row">
                 <div class="input-item"><span class="hint">名前</span><input type="text" class="name-input" placeholder="名前${charLabel}" oninput="updateScene()"></div>
@@ -312,14 +419,91 @@
         updateScene();
     }
 
+    let sortDesc = true;
+    let showRuler = true;
+    function refreshSortButtons() {
+        const btn = document.getElementById('btn-sort-letter');
+        if (!btn) return;
+        const letters = Array.from(document.querySelectorAll('#input-container > .input-group .section-header strong'))
+            .map(el => el.innerText.trim());
+        const sorted = letters.slice().sort((a, b) => a.localeCompare(b));
+        const isSorted = letters.every((l, i) => l === sorted[i]);
+        btn.disabled = isSorted;
+        btn.style.opacity = isSorted ? '0.45' : '';
+        const label = document.getElementById('sort-label');
+        if (label) {
+            const hs = Array.from(document.querySelectorAll('#input-container > .input-group .height-input'))
+                .map(el => parseFloat(el.value) || 0);
+            const desc = hs.every((h, i) => i === 0 || hs[i - 1] >= h);
+            const asc = hs.every((h, i) => i === 0 || hs[i - 1] <= h);
+            label.innerText = '↕ ' + (isSorted ? 'アルファベット順' : desc ? '高い順' : asc ? '低い順' : '自由順') + ' ▾';
+        }
+    }
+    function sortByHeight() {
+        const container = document.getElementById('input-container');
+        const groups = Array.from(container.querySelectorAll(':scope > .input-group'));
+        const dir = sortDesc ? -1 : 1;
+        groups.sort((a, b) => dir * (
+            (parseFloat(a.querySelector('.height-input').value) || 0) -
+            (parseFloat(b.querySelector('.height-input').value) || 0)));
+        groups.forEach(g => container.appendChild(g));
+        sortDesc = !sortDesc;
+        const btn = document.getElementById('btn-sort-height');
+        if (btn) btn.innerText = '↕ 身長順に並べ替える（' + (sortDesc ? '高い順' : '低い順') + '）';
+        updateScene();
+        if (typeof window.__saveHeightToolRoster === 'function') window.__saveHeightToolRoster();
+    }
+
+    function toggleRuler() {
+        showRuler = !showRuler;
+        const btn = document.getElementById('ruler-label');
+        if (btn) btn.innerText = showRuler ? '📏 定規あり ▾' : '📏 定規なし ▾';
+        updateScene();
+    }
+
+    function cycleSort() {
+        const letters = Array.from(document.querySelectorAll('#input-container > .input-group .section-header strong'))
+            .map(el => el.innerText.trim());
+        const sorted = letters.slice().sort((a, b) => a.localeCompare(b));
+        const isSorted = letters.every((l, i) => l === sorted[i]);
+        const hs = Array.from(document.querySelectorAll('#input-container > .input-group .height-input'))
+            .map(el => parseFloat(el.value) || 0);
+        const desc = hs.every((h, i) => i === 0 || hs[i - 1] >= h);
+        if (isSorted) { sortDesc = true; sortByHeight(); }
+        else if (desc) { sortDesc = false; sortByHeight(); }
+        else { sortByLetter(); }
+    }
+
+    function sortByLetter() {
+        const container = document.getElementById('input-container');
+        const groups = Array.from(container.querySelectorAll(':scope > .input-group'));
+        const letter = g => {
+            const el = g.querySelector('.section-header strong');
+            return el ? el.innerText.trim() : '';
+        };
+        groups.sort((a, b) => letter(a).localeCompare(letter(b)));
+        groups.forEach(g => container.appendChild(g));
+        updateScene();
+        if (typeof window.__saveHeightToolRoster === 'function') window.__saveHeightToolRoster();
+    }
+
+    function toggleHide(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const hidden = el.dataset.hidden === '1';
+        el.dataset.hidden = hidden ? '' : '1';
+        el.classList.toggle('hidden-person', !hidden);
+        const btn = el.querySelector('.hide-btn');
+        if (btn) btn.innerText = hidden ? '非表示' : '表示';
+        updateScene();
+        if (typeof window.__saveHeightToolRoster === 'function') window.__saveHeightToolRoster();
+    }
+
     function removePerson(id) {
         const el = document.getElementById(id);
         if (el) {
             el.remove();
-            const groups = document.querySelectorAll('.input-group');
-            groups.forEach((g, i) => {
-                g.querySelector('.section-header strong').innerText = String.fromCharCode(65 + i);
-            });
+            // アルファベットは繰り上げない (Bを消してもCはCのまま)
             updateScene();
         }
     }
@@ -397,13 +581,19 @@
 
         
         const mannequins = [];
-        groups.forEach((group, index) => {
+        groups.forEach((group) => {
+            if (group.dataset.hidden === '1') return;
+            const index = mannequins.length;
             const name = group.querySelector('.name-input').value;
             const gender = group.querySelector('.gender-input').value;
             const height = parseFloat(group.querySelector('.height-input').value) || 160;
             const color = group.querySelector('.color-input').value;
 
-            const mannequin = createMannequin(color, height, gender, name, index);
+            const letterEl = group.querySelector('.section-header strong');
+            const letter = letterEl ? letterEl.innerText.trim() : String.fromCharCode(65 + index);
+            const mannequin = createMannequin(color, height, gender, name, letter.charCodeAt(0) - 65);
+            mannequin.userData.heightCm = height;
+            mannequin.userData.colorHex = color;
             mannequins.push(mannequin);
             
             if (height * 0.01 > maxHeight) maxHeight = height * 0.01;
@@ -413,6 +603,7 @@
         // 動的な間隔計算（ベース幅 + 余裕分）
         const dynamicDist = Math.max(0.6, maxWidth + 0.2);
         const totalWidth = (mannequins.length - 1) * dynamicDist;
+        lastTotalWidth = totalWidth + maxWidth;
 
         mannequins.forEach((mannequin, index) => {
             mannequin.position.x = (index * dynamicDist) - (totalWidth / 2);
@@ -420,6 +611,62 @@
         });
         
         walkGroup.userData.maxHeight = maxHeight;
+        refreshSortButtons();
+        // 左端の定規 (10cm刻み、50cmごとに数字)
+        if (mannequins.length && showRuler) {
+            const ruler = new THREE.Group();
+            const topCm = Math.ceil(maxHeight * 100 / 10) * 10;
+            const pts = [];
+            pts.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, topCm / 100, 0));
+            for (let cm = 0; cm <= topCm; cm += 10) {
+                const len = cm % 50 === 0 ? 0.26 : 0.15;
+                pts.push(new THREE.Vector3(0, cm / 100, 0), new THREE.Vector3(len, cm / 100, 0));
+            }
+            const geo = new THREE.BufferGeometry().setFromPoints(pts);
+            ruler.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x999999 })));
+            // メモリから横に線が伸びる (50cmは濃く、10cmは薄く)
+            const gridW = totalWidth + maxWidth + 0.9;
+            const strongPts = [], faintPts = [];
+            for (let cm = 10; cm <= topCm; cm += 10) {
+                const arr = cm % 50 === 0 ? strongPts : faintPts;
+                arr.push(new THREE.Vector3(0, cm / 100, 0), new THREE.Vector3(gridW, cm / 100, 0));
+            }
+            ruler.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strongPts), new THREE.LineBasicMaterial({ color: 0xcccccc })));
+            ruler.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(faintPts), new THREE.LineBasicMaterial({ color: 0xeeeeee })));
+            for (let cm = 0; cm <= topCm; cm += 50) {
+                const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128;
+                const ctx = canvas.getContext('2d'); ctx.font = 'bold 56px sans-serif';
+                ctx.fillStyle = '#888'; ctx.textAlign = 'right';
+                ctx.fillText(String(cm), 240, 80);
+                const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) }));
+                sp.scale.set(0.42, 0.21, 1);
+                sp.position.set(-0.24, cm / 100, 0);
+                ruler.add(sp);
+            }
+            ruler.position.x = -(totalWidth / 2) - maxWidth / 2 - 0.45;
+            walkGroup.add(ruler);
+            lastTotalWidth += 0.9;
+        }
+        // 表示中の人の統計 (最大・最小・差・平均)
+        const infoEl = document.getElementById('info');
+        if (infoEl) {
+            const hs = mannequins.map(m => m.userData.heightCm).filter(h => isFinite(h));
+            if (hs.length) {
+                const mx = Math.max(...hs), mn = Math.min(...hs);
+                const avg = hs.reduce((a, b) => a + b, 0) / hs.length;
+                const row = (label, v, unit, color) => '<div class="info-row"><span class="info-label">' + label + '</span><span class="info-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '<span class="unit">' + unit + '</span></span></div>';
+                const maxColor = (mannequins.find(m => m.userData.heightCm === mx) || {}).userData?.colorHex;
+                const minColor = (mannequins.find(m => m.userData.heightCm === mn) || {}).userData?.colorHex;
+                infoEl.innerHTML =
+                    row('👥 人数', hs.length, '人') +
+                    row('📏 最大身長', mx.toFixed(1), 'cm', '#e74c3c') +
+                    row('📏 最小身長', mn.toFixed(1), 'cm', '#2980b9') +
+                    row('📏 最大と最小の差', (mx - mn).toFixed(1), 'cm') +
+                    row('📊 平均身長', avg.toFixed(1), 'cm');
+            } else {
+                infoEl.innerHTML = '';
+            }
+        }
         if (mannequins.length !== lastPersonCount) {
             lastPersonCount = mannequins.length;
             // カメラの距離も、並びの横幅に合わせて調整
@@ -453,7 +700,7 @@
 
         c.addEventListener('wheel', e => {
             camDist += e.deltaY * 0.002;
-            camDist = Math.max(0.5, Math.min(10, camDist));
+            camDist = Math.max(0.5, Math.min(30, camDist));
         }, { passive: true });
 
         c.addEventListener('touchstart', e => {
@@ -489,7 +736,7 @@
                 );
                 const diff = currentDist - initialPinchDist;
                 camDist -= diff * 0.005;
-                camDist = Math.max(0.5, Math.min(10, camDist));
+                camDist = Math.max(0.5, Math.min(30, camDist));
                 initialPinchDist = currentDist;
             }
         }, { passive: false });
@@ -626,22 +873,118 @@
       gender: g.querySelector('.gender-input'),
       color: g.querySelector('.color-input'),
     });
+    // 消してもアルファベットは繰り上がらず、削除はこのツール内だけに留める。
+    // 値の編集は文字ごとの共有枠 (A・B・extra) へ保存し、並び・人数・どの文字が
+    // 居るかはこのツール専用キーに保存して開き直した時に復元する。
+    const LOCAL_KEY = 'taikakusa-height-tool-roster-v1';
+    const letterOf = g => {
+      const el = g.querySelector('.section-header strong');
+      return el ? el.innerText.trim() : '';
+    };
+    const personOf = g => {
+      const els = elsOfGroup(g), person = { letter: letterOf(g), hidden: g.dataset.hidden === '1' };
+      for (const field of FIELDS) {
+        const el = els[field];
+        if (el && validValue(field, el.value, el)) person[field] = el.value;
+      }
+      return person;
+    };
+    const saveRoster = () => {
+      const gs = groups();
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(gs.map(personOf))); } catch {}
+      const next = read();
+      for (const g of gs) {
+        const letter = letterOf(g), person = personOf(g);
+        if (letter === 'A' || letter === 'B') {
+          for (const field of FIELDS) if (person[field] !== undefined) next[field + letter] = person[field];
+        } else if (letter >= 'C' && letter <= 'Z') {
+          const extra = extraOf(next).slice();
+          const slot = letter.charCodeAt(0) - 67;
+          while (extra.length <= slot) extra.push({});
+          const { letter: _l, hidden: _h, ...rest } = person;
+          extra[slot] = { ...(extra[slot] || {}), ...rest };
+          next.extra = extra;
+        }
+      }
+      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+    };
     const bindGroup = g => {
       if (g.dataset.profileExtraBound) return;
       g.dataset.profileExtraBound = '1';
-      bindPerson(() => groups().indexOf(g) - 2, () => elsOfGroup(g));
+      const els = elsOfGroup(g);
+      for (const field of FIELDS) {
+        const el = els[field];
+        if (!el) continue;
+        el.addEventListener('input', saveRoster);
+        if (field === 'gender') el.addEventListener('change', saveRoster);
+      }
     };
-    groups().forEach(bindGroup);
+    window.__saveHeightToolRoster = saveRoster;
+    const fixButton = g => {
+      const letter = letterOf(g);
+      g.classList.remove('group-a', 'group-b', 'group-c', 'group-d', 'group-default');
+      g.classList.add(letter >= 'A' && letter <= 'D' ? 'group-' + letter.toLowerCase() : 'group-default');
+      const btn = g.querySelector('.hide-btn, .remove-btn');
+      if (!btn) return;
+      if (letter >= 'A' && letter <= 'D') {
+        btn.className = 'hide-btn';
+        btn.innerText = g.dataset.hidden === '1' ? '表示' : '非表示';
+        btn.onclick = () => window.toggleHide && window.toggleHide(g.id);
+      } else {
+        btn.className = 'remove-btn';
+        btn.innerText = '削除';
+        btn.onclick = () => window.removePerson && window.removePerson(g.id);
+      }
+    };
+    groups().forEach((g, i) => {
+      if (i >= 2) applyPerson(elsOfGroup(g), extraOf(profile)[i - 2]);
+      bindGroup(g); fixButton(g);
+    });
     new MutationObserver(mutations => {
+      let changed = false;
       for (const m of mutations) {
         for (const node of m.addedNodes) {
           if (!(node instanceof Element) || !node.classList.contains('input-group')) continue;
           const slot = groups().indexOf(node) - 2;
-          if (slot >= 0) applyPerson(elsOfGroup(node), extraOf(read())[slot]);
+          // 並べ替えで移動した既存の欄には値を入れ直さない (A〜Dの保存内容を守る)
+          if (slot >= 0 && !node.dataset.profileExtraBound) applyPerson(elsOfGroup(node), extraOf(read())[slot]);
           bindGroup(node);
+          fixButton(node);
+          changed = true;
+        }
+        for (const node of m.removedNodes) {
+          if (node instanceof Element && node.classList.contains('input-group')) changed = true;
         }
       }
+      if (changed) saveRoster();
     }).observe(container, { childList: true });
+    // このツール専用キーに保存された並び (文字と値) を復元する
+    let localRoster = null;
+    try { localRoster = JSON.parse(localStorage.getItem(LOCAL_KEY)); } catch {}
+    if (Array.isArray(localRoster) && localRoster.length) {
+      const restore = () => {
+        if (typeof window.addPerson !== 'function' || typeof window.removePerson !== 'function') {
+          setTimeout(restore, 50); return;
+        }
+        while (groups().length < localRoster.length) window.addPerson();
+        while (groups().length > localRoster.length) {
+          const gs = groups();
+          window.removePerson(gs[gs.length - 1].id);
+        }
+        groups().forEach((g, i) => {
+          const person = localRoster[i] || {};
+          const head = g.querySelector('.section-header strong');
+          if (head && person.letter) head.innerText = person.letter;
+          g.dataset.hidden = person.hidden ? '1' : '';
+          g.classList.toggle('hidden-person', !!person.hidden);
+          applyPerson(elsOfGroup(g), person);
+          bindGroup(g);
+          fixButton(g);
+        });
+        if (typeof window.updateScene === 'function') window.updateScene();
+      };
+      restore();
+    }
   }
 })();
 </script>
