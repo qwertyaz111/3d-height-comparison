@@ -12,7 +12,7 @@
         
         /* #ui-panel の更新 */
         #ui-panel {
-            position: fixed;
+            position: absolute;
             top: 10px; 
             left: 10px; 
             width: var(--panel-width);
@@ -295,35 +295,13 @@
 
 <script>
     // 入力フォームからフォーカスが外れた際に、パネルのスクロール位置を上部へリセットする
-    document.querySelectorAll('#ui-panel input, #ui-panel select').forEach(element => {
-        element.addEventListener('blur', () => {
-            const panel = document.getElementById('ui-panel');
-            if (panel) panel.scrollTop = 0;
-            // iOS Safari等の画面全体のズレ防止策。キーボードが閉じ切ってから戻す
-            setTimeout(() => { window.scrollTo(0, 0); fitPanelToViewport(); }, 50);
-            setTimeout(() => { window.scrollTo(0, 0); fitPanelToViewport(); }, 350);
-        });
-    });
-    // iOSで入力時に画面が上へずれて「閉じる」が画面外へ行くのを防ぐ。
-    // キーボード表示中も含め、見えている範囲 (visualViewport) の中にパネルを収める。
-    function fitPanelToViewport() {
+    // 動的に追加される人物欄にも効くよう、委任で付ける（他のシミュレーターと同じ使用感）
+    document.addEventListener('focusout', (e) => {
+        if (!e.target.matches || !e.target.matches('#ui-panel input, #ui-panel select')) return;
         const panel = document.getElementById('ui-panel');
-        if (!panel) return;
-        const vv = window.visualViewport;
-        if (vv) {
-            panel.style.top = (vv.offsetTop + 10) + 'px';
-            panel.style.maxHeight = Math.max(120, vv.height - 20) + 'px';
-        } else {
-            panel.style.top = '10px';
-            panel.style.maxHeight = '';
-        }
-    }
-    if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', fitPanelToViewport);
-        window.visualViewport.addEventListener('scroll', fitPanelToViewport);
-    }
-    window.addEventListener('resize', fitPanelToViewport);
-    fitPanelToViewport();
+        if (panel) panel.scrollTop = 0;
+        window.scrollTo(0, 0);
+    });
 </script>
 
 <script type="module">
